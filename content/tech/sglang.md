@@ -94,6 +94,95 @@ flowchart TD
 
     Req --> Ctrl
 ```
+
+### 分层模型
+HiRadixCache 将不同分层的 KVCache 抽象成一棵 radix tree 统一管理。其中 TreeNode 中的 value 对应 GPU KV pool 里的 slot indices，host_value 对应 CPU host KV pool 里的 slot indices。hash_value 会统一映射到 L3 存储介质，L3 可以是任何实现了 HiCacheStorage 接口的存储系统，如本地磁盘、远端内存池等。KVCache 的相关操作由 HiCacheController 负责。
+
+分层存储备份的策略主要有三种：
+1. write through: 写 L1 的同时写 L2
+2. write through selective: 命中次数达到阈值之后再备份到 L2
+3. write back: 不主动备份，当 L1 满后卸载到 L2
+
+```mermaid
+classDiagram
+direction LR
+
+class TreeNode {
+  +RadixKey key
+  +Tensor value_gpu_indices
+  +Tensor host_value_cpu_indices
+  +List hash_value_storage_keys
+  +int lock_ref
+  +int host_ref_counter
+  +int hit_count
+  +float last_access_time
+}
+
+class RadixKey {
+  +token_ids
+  +extra_key
+  +hash_page()
+}
+
+class HiRadixCache {
+  +match_prefix()
+  +insert()
+  +evict()
+  +write_backup()
+  +init_load_back()
+  +prefetch_from_storage()
+  +check_prefetch_progress()
+}
+
+class HiCacheController {
+  +write()
+  +load()
+  +start_loading()
+  +write_storage()
+  +prefetch()
+  +terminate_prefetch()
+  +evict_device()
+  +evict_host()
+}
+
+class DeviceKVPool {
+  +get_key_buffer()
+  +get_value_buffer()
+  +set_kv_buffer()
+}
+
+class TokenToKVPoolAllocator {
+  +alloc()
+  +free()
+}
+
+class HostKVCache {
+  +alloc()
+  +free()
+  +backup_from_device_all_layer()
+  +load_to_device_per_layer()
+  +get_data_page()
+  +set_from_flat_data_page()
+}
+
+class HiCacheStorage {
+  +batch_exists()
+  +batch_get()
+  +batch_set()
+}
+
+TreeNode --> RadixKey : key
+TreeNode --> DeviceKVPool : value
+TreeNode --> HostKVCache : host_value
+TreeNode --> HiCacheStorage : hash_value
+HiRadixCache --> TreeNode : manages
+HiRadixCache --> HiCacheController : delegates_transfer
+HiCacheController --> TokenToKVPoolAllocator : allocate_l1
+HiCacheController --> DeviceKVPool : l1_gpu
+HiCacheController --> HostKVCache : l2_host
+HiCacheController --> HiCacheStorage : l3_storage
+```
+
 ### Radix Tree Node 存什么
 
 | 字段 | 含义 |
@@ -141,4 +230,61 @@ sequenceDiagram
         T->>T: insert host-only nodes
         S->>T: later match sees L2 hit
     end
+```
+
+### 淘汰流程
+L1: 淘汰时，如果 host_value 为空且不是 write_back policy，对应整个结点直接淘汰；如果 host_value 为空但 policy 是 write_back，device value 置空，缓存卸载 L2。如果 host_value 不为空，只淘汰 device 对应的 value，并保留 host_value 供后续 loadback。
+L2: 淘汰时通常要找到 device value 也为空的节点，然后直接删除 radix tree 对应的整个节点。
+L3: radix tree 不主动“管理”L3 的生命周期；它只保存能访问 L3 的 hash_value。真正往 L3 写 KV 的时机，是某个 node 已经完成 L1 GPU -> L2 host backup 之后，如果 storage backend 开启，就异步把 host 上的 KV page 写入 L3。
+
+#### L1 GPU Eviction 流程
+```mermaid
+graph TD
+  A["Cache miss or L2 loadback needs GPU KV slots"] --> B["Try allocate L1 GPU KV slots"]
+  B -->|"success"| C["Continue with compute or loadback"]
+  B -->|"fail"| D["HiRadixCache.evict(num_tokens)"]
+
+  D --> E["Build heap from evictable_leaves"]
+  E --> F["Pick lowest priority leaf node"]
+  F --> G{"lock_ref > 0"}
+  G -->|"yes"| F
+  G -->|"no"| H{"host_value exists"}
+
+  H -->|"yes"| I["L1 demotion: free GPU value"]
+  I --> I2["node.value = None"]
+  I2 --> I3["keep node.host_value"]
+
+  H -->|"no"| J{"write_policy is write_back"}
+  J -->|"yes"| K["write_backup: GPU to host"]
+  K --> K2["set node.host_value"]
+  K2 --> I
+
+  J -->|"no"| L["regular eviction"]
+  L --> L2["free node.value"]
+  L2 --> L3["delete radix leaf"]
+
+  I3 --> M{"enough tokens evicted"}
+  L3 --> M
+  M -->|"no"| F
+  M -->|"yes"| N["Retry allocation or loadback"]
+```
+
+#### L2 Host Eviction 流程
+```mermaid
+graph TD
+  A["Need L2 host KV slots"] --> B["Try allocate host slots"]
+  B -->|"success"| C["Backup or prefetch continues"]
+  B -->|"fail"| D["HiRadixCache.evict_host(num_tokens)"]
+
+  D --> E["Build heap from evictable_host_leaves"]
+  E --> F["Pick lowest priority host leaf"]
+  F --> G{"node.value is None"}
+  G -->|"no"| F
+  G -->|"yes"| H{"host_ref_counter > 0"}
+  H -->|"yes"| F
+  H -->|"no"| I["free node.host_value"]
+  I --> J["remove leaf from radix tree"]
+  J --> K{"enough host tokens evicted"}
+  K -->|"no"| F
+  K -->|"yes"| L["Retry host allocation"]
 ```
