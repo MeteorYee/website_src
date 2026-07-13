@@ -1,6 +1,7 @@
 +++
 title = "DeepSeek Notes"
 date = "2026-06-30"
+math = true
 +++
 
 # DeepSeek Notes
@@ -28,6 +29,40 @@ Deepseek 的注意力机制要比经典的 MHA/GQA/MQA 更加复杂。其中还�
 3. CSA Compressor: $W^{aZ}, W^{bZ}$ 用于计算压缩权重 $Z^a, Z^b$，相关参数还有 bias 参数：$B^a, B^b$。
 4. CSA Indexer Compressor: 多头 Queries 相关权重：$W^{DQ}, W^{IUQ}$，一个计算 queries 权重，一个为多头 queries 的 projection 权重；$W^w$ 为 indexer 参数，用于和 hidden states 计算出 indexer 的权重，进而计算出每个 token 对应的分数。计算出的分数为：$I_{t,s}$
 5. CSA Indexer KV:
-6. CSA KV: 3 计算出的结果会经过 $Softmax_row$ 计算出 logits 然后经过和 2 中结果的 Hadamard product（逐元素相乘）得到压缩后的 KV $C^{Comp}_i$。再通过 4 中得到的分数选出的 topk $C^{SprsComp}_i$ 即为 CSA 对应的 KV Cache
+6. CSA KV: 3 计算出的结果会经过 $Softmax_{row}$ 计算出 logits 然后经过和 2 中结果的 Hadamard product（逐元素相乘）得到压缩后的 KV $C^{Comp}_i$。再通过 4 中得到的分数选出的 topk $C^{SprsComp}_i$ 即为 CSA 对应的 KV Cache
 7. HCA Compressor:
 8. HCA KV:
+
+## Attention 计算详解
+### CSA
+$
+H \in \mathbb{R}^{n \times d},
+W^{aKV} \in \mathbb{R}^{d \times c},
+W^{bKV} \in \mathbb{R}^{d \times c},
+W^{aZ} \in \mathbb{R}^{d \times c},
+W^{bZ} \in \mathbb{R}^{d \times c}
+$,
+where $n$ is the number of input tokens, $d$ is the hidden size, $c$ is the head demention.
+
+$$
+C^{a} = H \cdot W^{aKV},
+C^{b} = H \cdot W^{bKV}
+\newline
+Z^{a} = H \cdot W^{aZ},
+Z^{b} = H \cdot W^{bZ}
+$$
+
+$C$ is the uncompressed KV entries, $Z$ is the compression weights. The score of each uncompressed KV entries are computed as follows:
+
+$$
+[S^{a}_{mi:m(i+1)-1}; S^{b}_{m(i-1):mi-1}] =
+\mathrm{Softmax_{row}}([Z^{a}_{mi:m(i+1)-1} + B^{a}; Z^{b}_{m(i-1):mi-1} + B^{b}])
+$$
+
+Where $B^a, B^b \in \mathbb{R}^{m \times c}$ are the bias of compression weights, $S^{a}, S^{b} \in \mathbb{R}^{c}$ are the scores of each entry. The final compressed KV entries are calculated as follows:
+
+$$
+C^{Comp}_i = \sum_{mi}^{m(i+1)-1} C^{a} \odot S^{a}_i + \sum_{m(i-1)}^{mi-1}C^{b} \odot S^{b}_i
+$$
+
+Where $C^{Comp}_i \in \mathbb{R}^{c}$. Hence for $n$ tokens, we will get $\frac{n}{m}$ compressed KV entries.

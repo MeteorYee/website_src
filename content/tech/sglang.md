@@ -234,7 +234,9 @@ sequenceDiagram
 
 ### 淘汰流程
 L1: 淘汰时，如果 host_value 为空且不是 write_back policy，对应整个结点直接淘汰；如果 host_value 为空但 policy 是 write_back，device value 置空，缓存卸载 L2。如果 host_value 不为空，只淘汰 device 对应的 value，并保留 host_value 供后续 loadback。
+
 L2: 淘汰时通常要找到 device value 也为空的节点，然后直接删除 radix tree 对应的整个节点。
+
 L3: radix tree 不主动“管理”L3 的生命周期；它只保存能访问 L3 的 hash_value。真正往 L3 写 KV 的时机，是某个 node 已经完成 L1 GPU -> L2 host backup 之后，如果 storage backend 开启，就异步把 host 上的 KV page 写入 L3。
 
 #### L1 GPU Eviction 流程

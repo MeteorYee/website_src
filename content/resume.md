@@ -33,6 +33,12 @@ Software engineer of the storage engine of a cloud-native distributed database s
 - Cutting-edge hardware: RDMA
 - PostgreSQL based
 
+### Gap
+_2019/07 - 2020/03_
+
+- Returned back to China and sought for jobs
+- Delayed due to Covid-19
+
 ### Personal Studies
 Been learning some interesting courses from those top-tier universities.
 - CMU 15445, github.com/MeteorYee/CMU 15445 2021Fall
