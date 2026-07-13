@@ -1,5 +1,5 @@
 {{ define "main" }}
-<article class="page">
+<article class="page{{ with .File }} page--{{ .TranslationBaseName | urlize }}{{ end }}">
   {{ if not .Params.hideTitle }}
   <header class="page-header">
     <h1>{{ .Title }}</h1>
@@ -26,7 +26,7 @@
   {{ end }}
   <content class="content-body">
     {{ $toc := .TableOfContents }}
-    {{ if findRE "<li>" $toc }}
+    {{ if and (not (eq .Params.toc false)) (findRE "<li>" $toc) }}
     {{ $toc }}
     {{ end }}
     {{ .Content }}

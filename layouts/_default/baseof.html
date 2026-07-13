@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   {{- partial "favicon.html" . -}}
-  <title>{{- block "title" . }}{{ with .Title }}{{ . }} | {{ end }}{{ .Site.Title }}{{- end }}</title>
+  <title>{{- block "title" . }}{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ with .Title }}{{ . }} | {{ end }}{{ .Site.Title }}{{ end }}{{- end }}</title>
 
   {{- partial "seo_tags.html" . -}}
   <meta name="referrer" content="no-referrer-when-downgrade" />
@@ -23,17 +23,22 @@
   {{- partial "custom_head.html" . -}}
 </head>
 
-<body>
-  <header class="site-header">
-    {{- partial "header.html" . -}}
-  </header>
-  <main>
-    {{- block "main" . }}{{- end }}
-    <p class="page-edited">Last edited {{ .Lastmod | time.Format ":date_medium" }}</p>
-  </main>
-  <footer class="site-footer">
-    {{- partial "footer.html" . -}}
-  </footer>
+<body class="kind-{{ .Kind }} type-{{ .Type }}{{ with .Section }} section-{{ . }}{{ end }}{{ if .IsHome }} is-home{{ end }}">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="site-shell">
+    <header class="site-header">
+      {{- partial "header.html" . -}}
+    </header>
+    <main id="main-content">
+      {{- block "main" . }}{{- end }}
+      {{ if and (not .IsHome) (ne .Kind "404") }}
+      <p class="page-edited">Last edited {{ .Lastmod | time.Format ":date_medium" }}</p>
+      {{ end }}
+    </main>
+    <footer class="site-footer">
+      {{- partial "footer.html" . -}}
+    </footer>
+  </div>
 
   <!-- A partial to be overwritten by the user.
   Simply place a custom_body.html into

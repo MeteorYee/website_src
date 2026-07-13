@@ -1,0 +1,39 @@
+{{ define "main" }}
+<article class="archive-page archive-page--tech">
+  <header class="archive-header">
+    <p class="archive-kicker">Research index</p>
+    <h1>{{ .Title }}</h1>
+    {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
+  </header>
+
+  <div class="editorial-archive">
+    {{ $counter := 0 }}
+    {{ range (.Pages.ByDate.Reverse.GroupByDate "2006") }}
+    <section class="archive-year" aria-labelledby="tech-year-{{ .Key }}">
+      <header class="archive-year-heading">
+        <h2 id="tech-year-{{ .Key }}">{{ .Key }}</h2>
+        <span>{{ len .Pages }} {{ cond (eq (len .Pages) 1) "note" "notes" }}</span>
+      </header>
+      <ol class="archive-entries archive-entries--tech">
+        {{ range .Pages }}
+        {{ $counter = add $counter 1 }}
+        <li>
+          <a href="{{ .RelPermalink }}">
+            <span class="archive-entry-index">{{ printf "%02d" $counter }}</span>
+            <span class="archive-entry-copy">
+              <strong>{{ .Title }}</strong>
+              {{ with .Description }}<small>{{ . }}</small>{{ end }}
+            </span>
+            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ upper (.Date.Format "02 Jan") }}</time>
+            <i aria-hidden="true">↗</i>
+          </a>
+        </li>
+        {{ end }}
+      </ol>
+    </section>
+    {{ else }}
+    <p>No notes yet.</p>
+    {{ end }}
+  </div>
+</article>
+{{ end }}

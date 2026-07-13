@@ -1,4 +1,5 @@
 <a href="{{ "" | relURL }}" class="title site-title">
+  <span class="site-mark" aria-hidden="true">✦</span>
   <h2>{{ .Site.Title }}</h2>
 </a>
-<nav>{{- partial "nav.html" . -}}</nav>
+<nav aria-label="Primary navigation">{{- partial "nav.html" . -}}</nav>

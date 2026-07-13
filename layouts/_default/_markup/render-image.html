@@ -1,6 +1,25 @@
 {{- $alt := .Text | plainify -}}
 {{- $label := default "image" $alt -}}
+{{- $destination := .Destination -}}
+{{- $resource := resources.Get (strings.TrimPrefix "/" $destination) -}}
+{{- $processable := and $resource (in (slice "image/jpeg" "image/png") $resource.MediaType.Type) -}}
 {{- .Page.Store.Set "hasImageZoom" true -}}
 <button class="content-image-button" type="button" aria-label="{{ printf "Open image: %s" $label }}">
-  <img src="{{ .Destination | safeURL }}" alt="{{ $alt }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy" decoding="async">
+  {{- if $processable -}}
+  {{- $small := $resource.Resize "480x webp q82" -}}
+  {{- $large := $resource.Resize "800x webp q82" -}}
+  <img
+    src="{{ $large.RelPermalink }}"
+    srcset="{{ $small.RelPermalink }} 480w, {{ $large.RelPermalink }} 800w"
+    sizes="(max-width: 720px) calc(100vw - 32px), 720px"
+    data-full-src="{{ $destination | safeURL }}"
+    alt="{{ $alt }}"
+    width="{{ $large.Width }}"
+    height="{{ $large.Height }}"
+    {{ with .Title }}title="{{ . }}"{{ end }}
+    loading="lazy"
+    decoding="async">
+  {{- else -}}
+  <img src="{{ $destination | safeURL }}" alt="{{ $alt }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy" decoding="async">
+  {{- end -}}
 </button>

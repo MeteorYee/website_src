@@ -1,10 +1,9 @@
 +++
-title = "DeepSeek Notes"
+title = "DeepSeekV4 Notes"
 date = "2026-06-30"
 math = true
 +++
 
-# DeepSeek Notes
 ## Attention 类型
 首先要说明的，Deepseek 采用的是 Shared Key-Value Multi-Query Attention，即 K V 共享一个状态。它有三种 attention 种类：
 - CSA (Compressed Sparse Attention)：压缩稀疏 Attention，在注意力计算时，仅选取 topk 个 KV 参与运算。topk 的选取依赖于模型训练的 csa indexer，这也是它稀疏的含义所在。该层 compress_ratio = 4, 以每 4 个token 压缩成一个候选的 kv cache entry。

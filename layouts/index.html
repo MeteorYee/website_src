@@ -1,6 +1,91 @@
 {{ define "main" }}
-<p class="home-updated">Last updated {{ now.Format "2006-01-02" }}</p>
-<content class="content-body">
-  {{ .Content }}
-</content>
+{{- .Store.Set "hasImageZoom" true -}}
+{{- $hero := resources.Get (strings.TrimPrefix "/" .Params.hero_image) -}}
+{{- $heroSmall := $hero.Resize "640x webp q82" -}}
+{{- $heroLarge := $hero.Resize "1000x webp q82" -}}
+{{- $wechat := resources.Get (strings.TrimPrefix "/" .Params.wechat_image) -}}
+{{- $wechatPreview := $wechat.Resize "420x webp q85" -}}
+<section class="home-hero" aria-labelledby="home-title">
+  <div class="home-hero-copy">
+    <p class="home-eyebrow">{{ .Params.eyebrow }}</p>
+    <h1 class="home-title" id="home-title">
+      <span>{{ .Params.headline }}</span>
+      <em>{{ .Params.headline_accent }}</em>
+    </h1>
+    <p class="home-lede">{{ .Params.intro }}</p>
+    <div class="home-actions" aria-label="Explore the site">
+      <a href="{{ "blog" | relURL }}">Read the journal <span aria-hidden="true">↗</span></a>
+      <a href="{{ "tech" | relURL }}">Browse tech notes <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+
+  <figure class="home-portrait">
+    <button class="content-image-button home-portrait-button" type="button" aria-label="Open image: {{ .Params.hero_alt }}">
+      <img
+        src="{{ $heroSmall.RelPermalink }}"
+        srcset="{{ $heroSmall.RelPermalink }} 640w, {{ $heroLarge.RelPermalink }} 1000w"
+        sizes="(max-width: 820px) calc(100vw - 32px), 410px"
+        data-full-src="{{ .Params.hero_image }}"
+        alt="{{ .Params.hero_alt }}"
+        width="{{ $heroLarge.Width }}"
+        height="{{ $heroLarge.Height }}"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async">
+    </button>
+    <figcaption>{{ .Params.hero_caption }}</figcaption>
+  </figure>
+</section>
+
+<section class="home-story" aria-labelledby="home-story-title">
+  <div class="home-section-heading">
+    <span class="home-section-number" aria-hidden="true">01</span>
+    <h2 id="home-story-title">{{ .Params.story_title }}</h2>
+  </div>
+  <div class="home-story-body content-body">
+    {{ .Content }}
+    <aside class="home-wechat">
+      <div>
+        <span class="home-section-number" aria-hidden="true">A small hello</span>
+        <p>{{ .Params.wechat_text }}</p>
+      </div>
+      <button class="content-image-button home-wechat-button" type="button" aria-label="Open image: WeChat official account">
+        <img
+          src="{{ $wechatPreview.RelPermalink }}"
+          data-full-src="{{ .Params.wechat_image }}"
+          alt="WeChat official account QR code"
+          width="{{ $wechatPreview.Width }}"
+          height="{{ $wechatPreview.Height }}"
+          loading="lazy"
+          decoding="async">
+      </button>
+    </aside>
+  </div>
+</section>
+
+<section class="home-index" aria-labelledby="home-index-title">
+  <div class="home-section-heading">
+    <span class="home-section-number" aria-hidden="true">02</span>
+    <h2 id="home-index-title">Elsewhere in the woods</h2>
+  </div>
+  <div class="home-index-links">
+    <a href="{{ "blog" | relURL }}">
+      <span>01 / Blog</span>
+      <strong>Personal essays and yearly reflections.</strong>
+      <i aria-hidden="true">↗</i>
+    </a>
+    <a href="{{ "tech" | relURL }}">
+      <span>02 / Tech</span>
+      <strong>Search systems, storage, and inference notes.</strong>
+      <i aria-hidden="true">↗</i>
+    </a>
+    <a href="{{ "gallery" | relURL }}">
+      <span>03 / Gallery</span>
+      <strong>Places and moments worth remembering.</strong>
+      <i aria-hidden="true">↗</i>
+    </a>
+  </div>
+</section>
+
+<p class="home-updated">Last tended {{ .Lastmod.Format "2006.01.02" }}</p>
 {{ end }}

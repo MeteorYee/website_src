@@ -1,0 +1,60 @@
+{{ define "main" }}
+{{- .Store.Set "hasImageZoom" true -}}
+<article class="gallery-page">
+  <header class="gallery-header">
+    <p class="archive-kicker">Photographic journal</p>
+    <h1>{{ .Title }}</h1>
+    {{ with .Params.intro }}<p>{{ . }}</p>{{ end }}
+  </header>
+
+  {{ $items := sort .Params.gallery "date" "desc" }}
+  <div class="gallery-journal">
+    {{ range $index, $item := $items }}
+      {{ $path := strings.TrimPrefix "/" $item.src }}
+      {{ $source := resources.Get $path }}
+      {{ with $source }}
+        {{ $small := .Resize "480x webp q82" }}
+        {{ $medium := .Resize "800x webp q82" }}
+        {{ $large := .Resize "1200x webp q82" }}
+        {{ $layout := default "wide-left" $item.layout }}
+        {{ $focal := default "50% 50%" $item.focal }}
+        {{ $sizes := "(max-width: 720px) calc(100vw - 32px), 760px" }}
+        {{ if strings.Contains $layout "quiet" }}
+          {{ $sizes = "(max-width: 720px) 82vw, 440px" }}
+        {{ else if strings.Contains $layout "portrait" }}
+          {{ $sizes = "(max-width: 720px) 78vw, 480px" }}
+        {{ end }}
+        {{ $date := time.AsTime $item.date }}
+        <div class="gallery-row gallery-row--{{ $layout }}">
+          <figure class="gallery-entry">
+            <button class="gallery-image-button" type="button" aria-label="Open image: {{ $item.title }}">
+              <img
+                src="{{ $medium.RelPermalink }}"
+                srcset="{{ $small.RelPermalink }} 480w, {{ $medium.RelPermalink }} 800w, {{ $large.RelPermalink }} 1200w"
+                sizes="{{ $sizes }}"
+                data-full-src="{{ $item.src }}"
+                alt="{{ $item.alt }}"
+                width="{{ $medium.Width }}"
+                height="{{ $medium.Height }}"
+                style="object-position: {{ $focal }};"
+                {{ if eq $index 0 }}loading="eager" fetchpriority="high"{{ else }}loading="lazy"{{ end }}
+                decoding="async">
+            </button>
+            <figcaption>
+              <div class="gallery-entry-meta">
+                <span>{{ printf "%02d" (add $index 1) }}</span>
+                <time datetime="{{ $date.Format "2006-01-02" }}">{{ $date.Format "2006 · 01 · 02" }}</time>
+              </div>
+              <strong>{{ $item.title }}</strong>
+              <span class="gallery-entry-place">{{ $item.place }}</span>
+              {{ with $item.description }}<p>{{ . }}</p>{{ end }}
+            </figcaption>
+          </figure>
+        </div>
+      {{ else }}
+        {{ errorf "Gallery image not found: %s" $path }}
+      {{ end }}
+    {{ end }}
+  </div>
+</article>
+{{ end }}

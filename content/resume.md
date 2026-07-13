@@ -2,6 +2,7 @@
 title = "Résumé"
 menu = "main"
 hideTitle = true
+toc = false
 +++
 
 # Xingyu Yi
@@ -21,19 +22,20 @@ _Beijing Jiao Tong University_, Beijing, China, 2013 - 2017
 _2023/10 - present_
 
 Software engineer of Alibaba’s search engine
+- __Recently__, LLM KV Cache storage management
 - C++
-- Search Engine
-- Distributed System
+- Search Engine, Indexing
+- Lambda architecture
 
 ### Huawei, 2012 Lab
 _2020/04 - 2023/09_
 
 Software engineer of the storage engine of a cloud-native distributed database system
 - C/C++
-- Cutting-edge hardware: RDMA
-- PostgreSQL based
+- One-sided RDMA based allocation of transaction ID
+- Distributed buffer management, multi-writer
 
-### Gap
+### Gap Year
 _2019/07 - 2020/03_
 
 - Returned back to China and sought for jobs

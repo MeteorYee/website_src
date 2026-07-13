@@ -1,6 +1,11 @@
-{{ define "title" }}404{{ end }}
+{{ define "title" }}Page not found | {{ .Site.Title }}{{ end }}
 
 {{ define "main" }}
-<h1>404</h1>
-<h2>ʕノ•ᴥ•ʔノ ︵ ┻━┻</h2>
+<section class="not-found" aria-labelledby="not-found-title">
+  <p class="archive-kicker">Lost in the woods · Error 404</p>
+  <h1 id="not-found-title">This path has<br>gone quiet.</h1>
+  <p>The page may have moved, or perhaps it was never meant to be found.</p>
+  <a href="{{ "" | relURL }}">Return to the clearing <span aria-hidden="true">↗</span></a>
+  <span class="not-found-mark" aria-hidden="true">✶</span>
+</section>
 {{ end }}

@@ -1,0 +1,39 @@
+{{ define "main" }}
+<article class="archive-page archive-page--blog">
+  <header class="archive-header">
+    <p class="archive-kicker">Personal journal</p>
+    <h1>{{ .Title }}</h1>
+    {{ with .Content }}<div class="archive-intro">{{ . }}</div>{{ end }}
+  </header>
+
+  <div class="editorial-archive">
+    {{ range (.Pages.ByDate.Reverse.GroupByDate "2006") }}
+    <section class="archive-year" aria-labelledby="blog-year-{{ .Key }}">
+      <header class="archive-year-heading">
+        <h2 id="blog-year-{{ .Key }}">{{ .Key }}</h2>
+        <span>{{ len .Pages }} {{ cond (eq (len .Pages) 1) "entry" "entries" }}</span>
+      </header>
+      <ol class="archive-entries archive-entries--blog">
+        {{ range .Pages }}
+        <li>
+          <a href="{{ .RelPermalink }}">
+            <time datetime="{{ .Date.Format "2006-01-02" }}">
+              <span>{{ .Date.Format "02" }}</span>
+              <small>{{ upper (.Date.Format "Jan") }}</small>
+            </time>
+            <span class="archive-entry-copy">
+              <strong>{{ .Title }}</strong>
+              {{ with .Description }}<small>{{ . }}</small>{{ end }}
+            </span>
+            <i aria-hidden="true">↗</i>
+          </a>
+        </li>
+        {{ end }}
+      </ol>
+    </section>
+    {{ else }}
+    <p>No posts yet.</p>
+    {{ end }}
+  </div>
+</article>
+{{ end }}

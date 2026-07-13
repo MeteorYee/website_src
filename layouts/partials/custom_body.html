@@ -289,7 +289,7 @@
 
   const createImageViewer = (sourceImage) => {
     const previewImage = document.createElement("img");
-    const source = sourceImage.currentSrc || sourceImage.src;
+    const source = sourceImage.dataset.fullSrc || sourceImage.currentSrc || sourceImage.src;
 
     previewImage.className = "media-dialog-image";
     previewImage.alt = sourceImage.alt || "";
